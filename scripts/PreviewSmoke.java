@@ -147,12 +147,32 @@ public class PreviewSmoke extends Application {
         world.getHazards().add(new StreetObstacle(480, MainApp.GROUND_Y, false));
         world.getHazards().add(new StreetObstacle(850, MainApp.GROUND_Y, true));
         for (int i = 0; i < 6; i++) world.getCoins().add(new Coin(340 + i * 45, MainApp.GROUND_Y - 80 - Math.sin(i * Math.PI / 5) * 75));
+        int coinsBefore = world.getCoinsCollected();
+        int scoreBefore = world.getScore();
+        world.getCoins().add(new Coin(154, MainApp.GROUND_Y - 54));
+        invoke("updateSimulation", double.class, 1.0 / 60);
+        if (world.getCoinsCollected() != coinsBefore + 1 || world.getScore() <= scoreBefore)
+            throw new AssertionError("HUD coin sample did not score");
+        world.getHazards().add(new OverheadSign(620, MainApp.GROUND_Y));
         capture("street");
-        stage.getScene().getRoot().fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 1232, 40, 1232, 40,
-                MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, false, false, false, null));
+        capture("hud-1080p", 1920, 1080);
+        double pauseX = ArcadeHud.PAUSE_X + ArcadeHud.PAUSE_SIZE / 2;
+        double pauseY = ArcadeHud.PAUSE_Y + ArcadeHud.PAUSE_SIZE / 2;
+        double frozenDistance = world.getDistanceMeters();
+        double frozenTime = world.getTimeRemaining();
+        invokeMouseClick(pauseX * 1.5, pauseY * 1.5);
         settle();
-        if (field(app, "screen") != GameScreen.PAUSED) throw new AssertionError("Pause failed");
-        capture("pause"); key(KeyCode.P); settle();
+        if (field(app, "screen") != GameScreen.PAUSED) throw new AssertionError("1080p HUD pause failed");
+        capture("pause");
+        if (world.getDistanceMeters() != frozenDistance || world.getTimeRemaining() != frozenTime)
+            throw new AssertionError("Paused HUD advanced");
+        invokeMouseClick(pauseX, pauseY);
+        settle();
+        if (field(app, "screen") != GameScreen.PLAYING) throw new AssertionError("720p HUD resume failed");
+        key(KeyCode.ESCAPE); settle();
+        if (field(app, "screen") != GameScreen.PAUSED) throw new AssertionError("Escape did not pause");
+        key(KeyCode.P); settle();
+        if (field(app, "screen") != GameScreen.PLAYING) throw new AssertionError("P did not resume");
         key(KeyCode.F9);
         if (!((com.lastmetro.persistence.GameSettings) field(app, "settings")).reducedMotion()) throw new AssertionError("Motion toggle failed");
         capture("reduced-motion"); key(KeyCode.F9);
@@ -160,6 +180,8 @@ public class PreviewSmoke extends Application {
         world = quietWorld(GameWorld.Mode.CATCH_THE_METRO);
         for (int i = 0; i < 3400; i++) {
             invoke("updateSimulation", double.class, 1.0 / 60);
+            if (!world.isFinaleActive() && world.getTimeRemaining() > 9.47 && world.getTimeRemaining() < 9.49)
+                capture("hud-countdown");
             if (world.isTransferring() && world.getTransferProgress() > .45 && world.getTransferProgress() < .46) capture("transfer-" + world.getRouteStage());
             if (world.getRouteStage() == 1 && world.getStageProgress() > .48 && world.getStageProgress() < .482) capture("continuation");
             if (world.getRouteStage() == 2 && world.getStageProgress() > .45 && world.getStageProgress() < .452) capture("underground");
@@ -218,9 +240,10 @@ public class PreviewSmoke extends Application {
             invoke("updateSimulation", double.class, 1.0 / 60);
             if (hit < 2) for (int i = 0; i < 70; i++) invoke("updateSimulation", double.class, 1.0 / 60);
         }
+        capture("hud-endless");
         settle(); capture("defeat");
         if (!world.isGameOver()) throw new AssertionError("Defeat failed");
-        System.out.printf("SMOKE PASS: 720p/1080p kiosk, four menu actions, keyboard navigation, scaled pointer, settings, jump, pickup, impact, heart healing, mouse pause/resume, motion toggle, train, 720p/1080p victory ticket, reduced-motion stamp, retry/menu inputs, endless defeat. Capture average %.1f ms (includes PNG encoding).%n", rendered == 0 ? 0 : renderNanos / 1e6 / rendered);
+        System.out.printf("SMOKE PASS: 720p/1080p kiosk, four menu actions, keyboard navigation, scaled pointer, settings, jump, pickup, impact, heart healing, HUD metrics, scaled pause/resume, motion toggle, train, 720p/1080p victory ticket, reduced-motion stamp, retry/menu inputs, endless defeat. Capture average %.1f ms (includes PNG encoding).%n", rendered == 0 ? 0 : renderNanos / 1e6 / rendered);
         app.stop(); stage.close(); javafx.application.Platform.exit();
     }
     public static void main(String[] args) { launch(args); }

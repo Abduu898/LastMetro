@@ -48,6 +48,7 @@ public final class GameRenderer {
     private int menuSelection, pressedMenuOption = -1;
     private final VictoryTicket victoryTicket = new VictoryTicket(arcade);
     private Rectangle2D pressedResultButton;
+    private boolean pausePressed;
     private final PixelRouteScenery pixelRoute = new PixelRouteScenery();
     private double pointerX = -1, pointerY = -1;
     private String jumpLabel = "SPACE", slideLabel = "DOWN";
@@ -57,6 +58,8 @@ public final class GameRenderer {
         menuSelection = selected;
         pressedMenuOption = pressed;
     }
+
+    public void setPausePressed(boolean pressed) { pausePressed = pressed; }
 
     public void setPressedResultButton(Rectangle2D button) { pressedResultButton = button; }
 
@@ -177,6 +180,7 @@ public final class GameRenderer {
         if (!state.equals(playerAnimation.getCurrentName())) playerAnimation.play(state);
         double animationSpeed = Math.max(.65, world.getCurrentScrollSpeed() / GameWorld.BASE_SCROLL_SPEED);
         playerAnimation.update(deltaTime * animationSpeed);
+        arcadeHud.update(world, deltaTime);
         var events = feedback.update(world, deltaTime);
         effects.update(world, deltaTime, events);
         return events;
@@ -184,6 +188,7 @@ public final class GameRenderer {
 
     public void resetAnimations() {
         feedback.reset(); effects.reset();
+        arcadeHud.reset();
         victoryTicket.reset();
         pressedResultButton = null;
         playerAnimation.play("RUNNING");
@@ -206,6 +211,7 @@ public final class GameRenderer {
             case MENU, HOW_TO_PLAY, SETTINGS -> drawKiosk(gc, screen, jumpKey, slideKey, bindingPrompt);
             case PLAYING, PAUSED, RESULTS -> {
                 drawGame(gc, world, bannerText, bannerTimer, endlessHighScore);
+                if (screen == GameScreen.RESULTS) arcadeHud.drawPauseButton(gc, false, false, false);
                 if (screen == GameScreen.PAUSED) {
                     drawPause(gc, world);
                 } else if (screen == GameScreen.RESULTS) {
@@ -215,6 +221,10 @@ public final class GameRenderer {
                     } else {
                         drawDefeat(gc, world, endlessHighScore);
                     }
+                }
+                if (screen == GameScreen.PLAYING || screen == GameScreen.PAUSED) {
+                    arcadeHud.drawPauseButton(gc, screen == GameScreen.PAUSED,
+                            ArcadeHud.hitsPause(pointerX, pointerY), pausePressed);
                 }
             }
         }
@@ -554,7 +564,7 @@ public final class GameRenderer {
         gc.restore();
         effects.drawAir(gc);
 
-        arcadeHud.draw(gc, world, effects.time(), soundEnabled, effects.isReducedMotion(),
+        arcadeHud.draw(gc, world, soundEnabled, effects.isReducedMotion(),
                 bannerText, bannerTimer, jumpLabel, slideLabel);
         if (world.isFinaleActive() && !world.isGameOver()) {
             ArcadeHud.panel(gc, 456, 155, 368, 65, false);
