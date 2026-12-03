@@ -44,6 +44,28 @@ class GameWorldBalanceTest {
         }
     }
 
+    @Test
+    void pairedJumpThenSlidePatternsLeaveAtLeastOnePointFifteenSecondsBetweenHazards() {
+        for (HazardFactory.Pattern pattern : new HazardFactory.Pattern[] {
+                HazardFactory.Pattern.TRANSFER, HazardFactory.Pattern.PLATFORM}) {
+            GameWorld world = new GameWorld(1280, 576, new HazardFactory() {
+                @Override public Pattern choosePattern(int stage, boolean opening, Pattern previous) {
+                    return pattern;
+                }
+            }, GameWorld.Mode.ENDLESS);
+
+            for (int frame = 0; frame < 20 && world.getHazards().size() < 2; frame++) {
+                world.update(STEP);
+            }
+
+            assertEquals(2, world.getHazards().size(), pattern + " should spawn a paired sequence");
+            double separation = world.getHazards().get(1).getX() - world.getHazards().get(0).getX();
+            double reactionWindow = separation / GameWorld.BASE_SCROLL_SPEED;
+            assertTrue(reactionWindow >= 1.15,
+                    pattern + " leaves only " + reactionWindow + " seconds between actions");
+        }
+    }
+
     private static List<String> runAutopilot(GameWorld world, double maxSeconds) {
         List<String> events = new ArrayList<>();
         world.addObserver(new GameObserver() {

@@ -331,9 +331,10 @@ public class GameWorld {
             }
             case TRANSFER, PLATFORM -> {
                 jumpChallenge(x, spacing, pattern == Pattern.TRANSFER ? Pattern.BARRIER : Pattern.CRATE);
-                slideChallenge(x + (pattern == Pattern.TRANSFER ? 590 : 530) * spacing, spacing,
+                // Leave enough landing and reaction time before the required slide.
+                slideChallenge(x + (pattern == Pattern.TRANSFER ? 700 : 690) * spacing, spacing,
                         pattern == Pattern.PLATFORM);
-                yield 710;
+                yield pattern == Pattern.TRANSFER ? 820 : 810;
             }
             case PIGEON -> {
                 slideChallenge(x, spacing, true);

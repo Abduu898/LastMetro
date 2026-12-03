@@ -50,6 +50,34 @@ class HeartPickupTest {
         assertTrue(max>0 && max<=2);assertFalse(w.isGameOver());
         w.reset();assertEquals(0,w.getScore());assertEquals(3,w.getHearts());
     }
+
+    @Test void naturallySpawnedRecoveryHeartCanBeCollectedAlongItsJumpArc() {
+        var w = new GameWorld(1280, 576, new HazardFactory() {
+            @Override public Pattern choosePattern(int stage, boolean opening, Pattern previous) { return Pattern.RECOVERY; }
+        }, GameWorld.Mode.ENDLESS);
+        hurt(w);
+
+        int jumpStarted = -1;
+        for (int frame = 0; frame < 900 && w.getHeartsCollected() == 0; frame++) {
+            if (jumpStarted >= 0 && frame == jumpStarted + 18) w.getPlayer().onJumpReleased();
+            if (jumpStarted < 0 && !w.getHeartPickups().isEmpty()) {
+                double heartX = w.getHeartPickups().getFirst().getX();
+                if (heartX <= 360 && heartX > w.getPlayer().getX()
+                        && w.getPlayer().getCurrentState().getStateName().equals("RUNNING")) {
+                    w.getPlayer().onJumpPressed();
+                    jumpStarted = frame;
+                }
+            }
+            w.update(1.0 / 60.0);
+        }
+        if (jumpStarted >= 0) w.getPlayer().onJumpReleased();
+
+        assertTrue(jumpStarted >= 0, "Recovery heart should enter the player's jump window");
+        assertEquals(1, w.getHeartsCollected());
+        assertEquals(GameWorld.MAX_HEARTS, w.getHearts());
+        assertTrue(w.getCoinsCollected() > 0, "Recovery jump should also intersect its coin arc");
+    }
+
     @Test void transferClearsHeartsAndPreservesTheirTimersWhilePaused() {
         var w=quiet(GameWorld.Mode.CATCH_THE_METRO);tick(w,19);
         w.getHeartPickups().add(new HeartPickup(900,522));while (!w.isTransferring()) w.update(1.0 / 120);
