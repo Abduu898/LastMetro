@@ -47,6 +47,7 @@ public class MainApp extends Application implements GameObserver {
     private int endlessHighScore = highScoreStore.load();
     private GameAudio audio;
     private Rectangle2D mousePressedTicketButton;
+    private boolean pausePressed;
     private int menuSelection, pressedMenuOption = -1;
     private final java.util.Set<KeyCode> heldKeys = new java.util.HashSet<>();
 
@@ -83,12 +84,16 @@ public class MainApp extends Application implements GameObserver {
             else if (isSlideKey(event.getCode())) world.getPlayer().onSlideChanged(false);
         });
         scene.setOnMousePressed(event -> {
+            if (pauseButtonAvailable() && !screenTransition.isRunning() && event.getButton() == MouseButton.PRIMARY) {
+                pausePressed = ArcadeHud.hitsPause(viewport.toLogicalX(event.getX()), viewport.toLogicalY(event.getY()));
+            }
             if (isVictoryTicket() && !screenTransition.isRunning() && event.getButton() == MouseButton.PRIMARY)
                 mousePressedTicketButton = ticketButtonAt(viewport.toLogicalX(event.getX()), viewport.toLogicalY(event.getY()));
             if (screen == GameScreen.MENU && !screenTransition.isRunning() && event.getButton() == MouseButton.PRIMARY)
                 pressedMenuOption = TicketKiosk.optionAt(viewport.toLogicalX(event.getX()), viewport.toLogicalY(event.getY()));
         });
         scene.setOnMouseReleased(event -> {
+            pausePressed = false;
             mousePressedTicketButton = null;
             if (!screenTransition.isRunning()) pressedMenuOption = -1;
         });
@@ -101,7 +106,7 @@ public class MainApp extends Application implements GameObserver {
             renderer.setPointer(x, y);
             int option = TicketKiosk.optionAt(x, y);
             if (screen == GameScreen.MENU && option >= 0 && !screenTransition.isRunning()) selectMenuOption(option, true);
-            boolean pointer = screen == GameScreen.PLAYING ? ArcadeHud.hitsPause(x, y)
+            boolean pointer = screen == GameScreen.PLAYING ? pauseButtonAvailable() && ArcadeHud.hitsPause(x, y)
                     : screen == GameScreen.MENU ? option >= 0
                     : screen == GameScreen.HOW_TO_PLAY ? TicketKiosk.BACK.contains(x, y)
                     : screen == GameScreen.SETTINGS ? TicketKiosk.BACK.contains(x, y)
@@ -115,6 +120,7 @@ public class MainApp extends Application implements GameObserver {
         stage.focusedProperty().addListener((observable, wasFocused, isFocused) -> {
             if (!isFocused) {
                 heldKeys.clear();
+                pausePressed = false;
                 mousePressedTicketButton = null;
                 if (!screenTransition.isRunning()) pressedMenuOption = -1;
             }
@@ -192,6 +198,7 @@ public class MainApp extends Application implements GameObserver {
             }
         }
         renderer.setPressedResultButton(pressed);
+        renderer.setPausePressed(pausePressed);
         renderer.setKioskSelection(menuSelection, pressedMenuOption);
         renderer.render(gc, screen, world, bannerText, bannerTimer, gameOverReason,
                 endlessHighScore, settings.jumpKey().getName(), settings.slideKey().getName(),
@@ -203,7 +210,7 @@ public class MainApp extends Application implements GameObserver {
         if (screenTransition.isRunning() || !viewport.contains(x, y)) return;
         double logicalX = viewport.toLogicalX(x);
         double logicalY = viewport.toLogicalY(y);
-        if (screen == GameScreen.PLAYING && ArcadeHud.hitsPause(logicalX, logicalY)) {
+        if (pauseButtonAvailable() && ArcadeHud.hitsPause(logicalX, logicalY)) {
             handleKeyPressed(KeyCode.P); return;
         }
         if (screen == GameScreen.HOW_TO_PLAY) {
@@ -330,6 +337,11 @@ public class MainApp extends Application implements GameObserver {
             if (world.isFinaleActive() || world.isTransferring()) return;
             world.getPlayer().onSlideChanged(true);
         }
+    }
+
+    private boolean pauseButtonAvailable() {
+        return world != null && !world.isTransferring()
+                && (screen == GameScreen.PLAYING || screen == GameScreen.PAUSED);
     }
 
     private boolean isVictoryTicket() {
