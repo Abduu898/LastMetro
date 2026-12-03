@@ -1,218 +1,111 @@
-# Last Métro — Dernière Rame
+# Last Métro
 
-> Sprint through pixel-art Paris at 1:14 AM and catch the final métro before it disappears.
-
-**Last Métro** is a JavaFX arcade runner with two game modes, configurable controls,
-coin trails, score multipliers, and a timed route built from the supplied pixel-art layers.
+A pixel-art arcade runner set in Paris. Reach Châtelet before the last train departs, or see how far you can travel in an endless run.
 
 ## Game modes
 
 ### Catch the Last Métro
 
-Cover 500 meters before the 50-second timer expires. The run begins with three hearts and ends with automatic boarding and departure at Châtelet when the goal is reached.
+Travel 500 metres before the 50-second countdown reaches zero. You begin with three hearts. Reach the platform in time to board the train. Your medal depends on your remaining time and whether you took damage.
 
 ### Endless Commute
 
-Run as far as possible, chase a saved high score, and survive a street that becomes faster as the distance increases.
+Keep running for as long as you can and beat your saved high score. The route continues underground and gradually gets faster.
 
-Collect gold Métro coins along flat trails and jump arcs. Every seven coins raises
-the multiplier, up to 4×; keep collecting within 2.8 seconds to maintain the streak.
-Damage breaks it. Navigo cards grant 100 points and a five-second coin magnet.
-Follow jump arcs and low trails through shuffled obstacle sequences. Clean dodges
-award 15 points, pickups timed just after landing award 40, and a hit-free section
-awards 100. Catching the train awards 500 points. Finish with at least five seconds
-left and no hits for gold, at least three seconds left for silver, or finish for bronze.
+## How to play
 
-Collect the red heart pickups to restore one life, up to a maximum of three. At
-full health, a heart awards 50 points. Hearts sit along optional jump arcs in
-recovery sequences, and a hit brings the next recovery opportunity forward. Healing uses the same pixel heart as the HUD, plus a chime and a score popup.
-A fatal collision ends the run immediately; pickups cannot revive a finished run.
+Avoid ground hazards by jumping. Slide beneath overhead hazards. You can shorten a jump by releasing the jump key early, and holding slide while airborne makes you descend faster. A hit costs one heart; the run ends when you lose all your hearts.
 
-## Movement
+Collect items as you run:
 
-The run eases up to speed during the first half-second. Hold jump for a roughly
-142 px, 0.72-second arc; release early for a short hop. Jump input buffers for
-160 ms before landing. Down fast-falls in the air and continues into a slide when
-held. A slide can be cancelled into a jump. Hazard collision edges forgive small
-visual grazes; shadows, landing squash, and dust communicate contact.
-Animation cadence follows the actual scroll speed, including slowdowns and the
-Endless speed ramp. The simulation uses the existing fixed 60 Hz clock.
+- **Metro coins** add to your score. Every seven coins increases the score multiplier, up to 4×. The coin streak expires if you wait too long.
+- **Navigo cards** award points and attract nearby coins for a short time.
+- **Heart pickups** restore one heart, up to the three-heart limit. At full health, a heart pickup awards points instead.
 
-## Pixel-art route and transfers
-
-The game uses a grounded adult commuter with a brown coat and satchel, six pixel-art
-running frames, and separate jump/slide poses. The portrait, flat-palette coins,
-barriers, crates, cones, beveled panels, and Press Start 2P type stay in the pixel-art
-style. The previous painted/anime experiment is archived under
-`raw_assets/illustrated-experiment/` locally and is excluded from Git and the build.
-
-The route has three sections marked by distance:
-
-| Distance | Section | Assets |
-| --- | --- | --- |
-| 0–225 m | Paris streets | Existing Part 1 far sky, buildings, and walkway |
-| 225–375 m | Metro approach | Cropped continuation sky, houses, and sidewalk |
-| 375–500 m | Underground platform | Cropped tunnels, platform wall, and foreground tracks |
-
-Each entrance leads into a 2.4-second transfer on the first run and a 0.9-second transfer on subsequent attempts in the session. The departure countdown,
-world movement, hazards, and power-up clocks pause during transfers. The destination
-scene swaps beneath the opaque part of the fade. Inputs and hazards are cleared
-before the next section so the runner cannot take an unseen hit. The 500 m finish
-uses an isolated sprite from the supplied green train artwork with animated doors. Endless mode continues underground.
-
-Far scenery moves at 8–10% of camera speed, buildings/walls at 35%, and the walkway
-at full speed. Repeatable body strips cover each section's length. Both entrances scroll into place at their route markers. Nearest-neighbour sampling keeps the source pixels crisp.
-
-The supplied labelled sheets are saved under `raw_assets/route-sheets/`.
-Run `python scripts/prepare-pixel-route.py` to reproduce the label-free crops and
-checkerboard removal. Exact crop rectangles are recorded in
-`src/main/resources/assets/pixel-route/sources.json`. The commuter was generated
-with the built-in image_gen tool; its prompt is in `docs/PIXEL_ROUTE_ART.json`.
-
-## Atmosphere and feedback
-
-The scene includes drifting leaves and motes, a soft vignette, grounded shadows,
-jump/landing dust, slide trails, landing squash, pickup sparkles and score popups,
-brief impact shake, spinning gold coins, and victory confetti. The station artwork
-includes a lit train interior. Effects follow the simulation and freeze when paused.
-
-Bundled offline audio adds city/train ambience, footsteps, jumps, landings, sliding,
-Navigo validation, impacts, countdown warnings, doors, train arrival/departure, and
-win/loss cues. English station announcements use a synthetic voice with a filtered
-public-address echo. Audio loading runs on a background worker; computers without
-a sound output remain playable. No microphone or network speech service is used.
-
-Use **F8** to toggle sound and **F9** for reduced motion from any screen, or click
-their rows in Controls & Settings. Reduced motion removes shake, impact flashes,
-particles, landing squash, and collectible animation; damage remains visible with
-a steady translucent player. Both preferences persist alongside control bindings.
-Losing window focus automatically pauses the run; P or Esc resumes it.
+The route moves through three sections: Paris streets, the metro approach, and the underground platform. Transfers between sections briefly pause the run.
 
 ## Controls
 
-| Action | Default | Notes |
-|---|---|---|
-| Jump | `Space` | Rebindable |
-| Slide | `Down` | Rebindable |
-| Pause | `P` or `Esc` | Reserved in control settings |
-| Sound | `F8` | Saved on/off preference |
-| Reduced motion | `F9` | Saved accessibility preference |
-| Menu | `1`, `2`, `H`, `O` | Catch mode, Endless mode, help, or settings |
-| Retry | `R` | Available on the results screen |
-| Return | `Esc` or `Enter` | Available from most secondary screens |
+| Action | Key |
+| --- | --- |
+| Jump | Space |
+| Slide / fast-fall | Down |
+| Pause / resume | P or Esc |
+| Toggle sound | F8 |
+| Toggle reduced motion | F9 |
+| Open Catch the Last Métro | 1 |
+| Open Endless Commute | 2 |
+| Open help | H |
+| Open settings | O |
+| Retry | R |
 
-Jump and slide bindings can be changed from **Controls & Settings**. Menus and results also support mouse input.
+Jump and slide can be rebound in **Controls & Settings**. Menus and results screens also accept mouse input. The game pauses when its window loses focus.
 
 ## Requirements
 
 - JDK 21
-- Apache Maven 3.9+
-- Windows, macOS, or Linux with a graphical desktop
+- Apache Maven 3.9 or later
+- A desktop environment capable of running JavaFX
 
-## Run
+## Run from source
 
-```bash
+Clone the repository, open a terminal in the project directory, and start the game:
+
+~~~bash
 mvn javafx:run
-```
+~~~
 
-The game opens in a 1280 × 720 logical viewport and scales proportionally when the window is resized.
+To run the automated test suite:
 
-## Test
-
-```bash
+~~~bash
 mvn test
-```
+~~~
 
-The JUnit 5 suite and JaCoCo report run in CI for pushes and pull requests to `main` or `master`.
+The game opens at a 1280 × 720 logical resolution and scales with the window.
 
-On Windows, `./scripts/preview-smoke.ps1` runs a desktop integration check and writes
-screenshots plus an eight-second PNG frame sequence under `target/preview/`.
-It exercises menus, settings, jumps, pickups, impacts, pause/resume, reduced motion,
-train arrival, victory, retry, and an Endless defeat. Saved data is isolated under
-`target/smoke-home/` so this check does not change player preferences or records.
+## Build a Windows application
 
-On a Linux system without a desktop session:
+On Windows, with JDK 21 and Maven installed, run:
 
-```bash
-xvfb-run -a mvn test
-```
-
-## Create a Windows build
-
-With JDK 21 and Maven installed, run from PowerShell:
-
-```powershell
+~~~powershell
 ./scripts/package-windows.ps1
-```
+~~~
 
-The self-contained application is written to `target/dist/LastMetro/`:
+The packaged application is created under target/dist/LastMetro/. It includes a Windows launcher and a bundled Java runtime, so players do not need to install Java separately.
 
-```text
-LastMetro.exe
-runtime/
-```
+## Project layout
 
-Players do not need Maven or a separate Java installation. GitHub Actions also publishes a `LastMetro-Windows` artifact for Windows runners.
-
-## Asset pipeline
-
-Clean the raw Part 1 backgrounds with Pillow:
-
-```bash
-python3 clean_part1.py
-```
-
-This creates four RGBA PNGs in `src/main/resources/assets/backgrounds/`:
-
-- `part1_far_bg.png`
-- `part1_mid_buildings_A.png`
-- `part1_mid_buildings_B.png`
-- `part1_front_walkway.png`
-
-The middle pair receives top-down sky removal, checkerboard fringe dilation, and horizontal seam feathering. The walkway receives magenta keying and edge despill cleanup.
-
-## Project structure
-
-```text
+~~~text
 src/main/java/com/lastmetro/
-├── MainApp.java              JavaFX entry point and input handling
-├── model/                    Pure-Java game simulation
-├── animation/                Transitions and frame animation
-├── persistence/              High scores and control settings
-├── patterns/                 State, strategy, factory, and observer patterns
-└── view/                     Canvas rendering and sprite strips
+├── MainApp.java       Application entry point and input handling
+├── model/             Game simulation and rules
+├── view/              Rendering and interface
+├── animation/         Animation and transitions
+├── patterns/          State, factory, and observer implementations
+├── strategy/          Hazard movement behavior
+├── persistence/       High scores and player settings
+└── audio/             Sound playback
 
-src/main/resources/
-├── assets/backgrounds/       Cleaned Part 1 parallax layers
-├── assets/scenes/            Earlier scene assets
-├── assets/sprites/           Commuter and hazard atlases
-└── fonts/                    Press Start 2P font
+src/main/resources/    Sprites, backgrounds, fonts, and audio
+src/test/java/         Automated tests
+docs/                  Game design and asset documentation
+scripts/               Packaging and asset tools
+~~~
 
-src/test/java/                JUnit 5 test suite
-```
+## Player data
 
-The main scene renderer uses:
+The Endless Commute high score and control, sound, and reduced-motion preferences are saved in the user's home directory. They are kept between runs and are separate from the project files.
 
-- Far sky at 10% camera speed
-- Alternating buildings at 35% camera speed
-- Walkway, curb, and railing at full camera speed
+## Accessibility
 
-See [the sprite guide](src/main/resources/assets/sprites/README.md) for atlas layout and replacement notes.
+Sound and reduced motion can be toggled with **F8** and **F9**, or changed in **Controls & Settings**. Reduced motion limits screen shake, flashes, and animated effects. These preferences are saved between runs.
 
-## Saved data
+## Asset tools
 
-- Endless best score: `~/.lastmetro-highscore`
-- Control bindings: `~/.lastmetro/settings.properties`
-- Sound and reduced-motion preferences: in the same settings file (older files remain compatible)
+Most players do not need the asset tools. To regenerate the bundled audio, run:
 
-## Audio sources
+~~~bash
+python scripts/generate-audio.py
+~~~
 
-All effects are original synthesized PCM audio. Regenerate them with
-`python scripts/generate-audio.py` (standard library only). Regenerate the bundled
-announcements with `./scripts/generate-voice.ps1` on Windows (System.Speech,
-Microsoft Zira Desktop, and FFmpeg required only for regeneration). The game ships
-with the resulting WAV files and needs none of these authoring tools to play.
-
-## Asset fallback
-
-The renderer uses image assets when they load successfully and falls back to simple JavaFX shapes if an asset or sprite frame is unavailable. This keeps the game playable while scene art is being replaced or expanded.
+The Windows voice-generation script and pixel-art route preparation script are documented alongside their source files in scripts/ and docs/. Raw source artwork is kept under raw_assets/.
