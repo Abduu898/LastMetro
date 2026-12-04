@@ -1,7 +1,6 @@
 package com.lastmetro.model;
 
 import com.lastmetro.patterns.factory.HazardFactory;
-import com.lastmetro.patterns.factory.HazardFactory.Pattern;
 import com.lastmetro.patterns.observer.GameObserver;
 
 import java.util.ArrayList;
@@ -29,7 +28,7 @@ public class GameWorld {
     private final double screenWidth;
     private final double groundY;
     private final Commuter player;
-    private final HazardFactory hazardFactory;
+    private final RoutePatternSpawner routePatternSpawner;
     private final Mode mode;
     private final List<Hazard> hazards = new ArrayList<>();
     private final List<Ticket> tickets = new ArrayList<>();
@@ -37,10 +36,6 @@ public class GameWorld {
     private final List<HeartPickup> heartPickups = new ArrayList<>();
     private boolean quickTransfers;
     private double transferDuration;
-    private boolean openingPattern = true;
-    private Pattern previousPattern;
-    private double nextPatternDistance = 1;
-    private double nextHeartDistance = 65;
     private int executionScore, cleanDodges, perfectLandings, cleanSections, sectionStartHits;
     private double landingWindow, hazardDodgeNotice;
     private boolean landingAwarded;
@@ -90,7 +85,7 @@ public class GameWorld {
         this.screenWidth = screenWidth;
         this.groundY = groundY;
         this.player = new Commuter(150, groundY);
-        this.hazardFactory = Objects.requireNonNull(hazardFactory, "hazardFactory");
+        this.routePatternSpawner = new RoutePatternSpawner(Objects.requireNonNull(hazardFactory, "hazardFactory"));
         this.mode = Objects.requireNonNull(mode, "mode");
         this.metroTrainX = screenWidth + 50;
     }
@@ -136,9 +131,7 @@ public class GameWorld {
         tickets.clear();
         heartPickups.clear();
         player.releaseInputs();
-        openingPattern = true;
-        previousPattern = null;
-        nextPatternDistance = distanceMeters + 1;
+        routePatternSpawner.beginSection(distanceMeters);
         landingWindow = 0;
         hazardDodgeNotice = 0;
     }
@@ -217,7 +210,7 @@ public class GameWorld {
                 if (invulnerabilityTimer <= 0.0) {
                     hearts = Math.max(0, hearts - 1);
                     hitsTaken++;
-                    nextHeartDistance = Math.min(nextHeartDistance, distanceMeters + 12);
+                    routePatternSpawner.requestRecoveryAt(distanceMeters + 12);
                     combo = 0; comboTimer = 0;
                     invulnerabilityTimer = 1.0;
                     String roast = h.onCollide(player);
@@ -296,78 +289,17 @@ public class GameWorld {
     }
 
     private void spawnRoutePattern() {
-        if (distanceMeters < nextPatternDistance) return;
-        double x = screenWidth + 170;
         double spacing = pace() / BASE_SCROLL_SPEED;
         double sectionEnd = mode == Mode.ENDLESS && routeStage == 2
                 ? Double.POSITIVE_INFINITY : RouteTimeline.end(routeStage);
-        double approachReserve = routeStage == 2 ? 12 : 6;
-        if (distanceMeters + (x + 870 * spacing - player.getX()) / 40 > sectionEnd - approachReserve) return;
-
-        Pattern pattern = hazardFactory.choosePattern(routeStage, openingPattern, previousPattern);
-        if (!openingPattern && pattern != Pattern.EMPTY && distanceMeters >= nextHeartDistance)
-            pattern = Pattern.RECOVERY;
-        openingPattern = false;
-        previousPattern = pattern;
-        double recovery = routeStage == 0 ? 600 : routeStage == 1 ? 530 : 460;
-        double length = switch (pattern) {
-            case TOKENS, RECOVERY -> {
-                trail(x + 350 * spacing, 67, 4, 54, spacing);
-                for (int i = 0; i < 7; i++) {
-                    double lift = Math.sin((i + 1) * Math.PI / 8) * 100;
-                    coins.add(new Coin(x + (350 + i * 31) * spacing, groundY - 64 - lift));
-                }
-                if (distanceMeters >= nextHeartDistance) {
-                    heartPickups.add(new HeartPickup(x + 443 * spacing, groundY - 148));
-                    nextHeartDistance = distanceMeters + 100;
-                }
-                if (pattern == Pattern.RECOVERY)
-                    tickets.add(new Ticket(x + 520 * spacing, groundY - 124));
-                yield 650;
-            }
-            case BARRIER, CRATE, SCOOTER, SKID -> {
-                jumpChallenge(x, spacing, pattern);
-                yield 300;
-            }
-            case TRANSFER, PLATFORM -> {
-                jumpChallenge(x, spacing, pattern == Pattern.TRANSFER ? Pattern.BARRIER : Pattern.CRATE);
-                // Leave enough landing and reaction time before the required slide.
-                slideChallenge(x + (pattern == Pattern.TRANSFER ? 700 : 690) * spacing, spacing,
-                        pattern == Pattern.PLATFORM);
-                yield pattern == Pattern.TRANSFER ? 820 : 810;
-            }
-            case PIGEON -> {
-                slideChallenge(x, spacing, true);
-                yield 260;
-            }
-            case EMPTY -> 0;
-        };
-        nextPatternDistance = distanceMeters + (length + recovery) * spacing / 40;
-    }
-
-    private void jumpChallenge(double x, double spacing, Pattern pattern) {
-        double target = x + 155 * spacing;
-        hazards.add(switch (pattern) {
-            case CRATE -> new StreetObstacle(target, groundY, true);
-            case SCOOTER -> new EScooter(target + (target - player.getX()) * .05, groundY);
-            case SKID -> new DogPoop(target, groundY);
-            default -> new StreetObstacle(target, groundY, false);
-        });
-        int[] heights = {78, 112, 144, 153, 139, 109, 76};
-        for (int i = 0; i < heights.length; i++)
-            coins.add(new Coin(x + i * 42 * spacing, groundY - heights[i]));
-        for (int offset : new int[] {258, 286, 315}) {
-            coins.add(new Coin(x + offset * spacing, groundY - 51, true));
-        }
-    }
-
-    private void slideChallenge(double target, double spacing, boolean pigeon) {
-        hazards.add(pigeon ? new Pigeon(target, groundY) : new OverheadSign(target, groundY));
-        trail(target - 66 * spacing, 33, 6, 32, spacing);
-    }
-
-    private void trail(double x, int gap, int count, int height, double spacing) {
-        for (int i = 0; i < count; i++) coins.add(new Coin(x + i * gap * spacing, groundY - height));
+        RoutePatternSpawner.Request request = new RoutePatternSpawner.Request(
+                routeStage, distanceMeters, screenWidth, groundY, player.getX(), spacing, sectionEnd);
+        RoutePatternSpawner.PatternBatch batch = routePatternSpawner.spawn(request);
+        if (batch == null) return;
+        hazards.addAll(batch.hazards());
+        coins.addAll(batch.coins());
+        tickets.addAll(batch.tickets());
+        heartPickups.addAll(batch.heartPickups());
     }
 
     private void completeSection() {
@@ -432,7 +364,8 @@ public class GameWorld {
     public void reset() {
         hazards.clear();
         tickets.clear(); coins.clear();
-        heartPickups.clear(); nextHeartDistance = 65;
+        heartPickups.clear();
+        routePatternSpawner.reset();
         heartsCollected = heartBonusPoints = hitsTaken = 0; lastHeartRestored = false;
         coinsCollected = coinScore = combo = bestCombo = 0;
         comboTimer = finaleTime = landingWindow = hazardDodgeNotice = 0;
@@ -442,9 +375,6 @@ public class GameWorld {
         routeStage = 0; transferRemaining = stageStartDistance = 0;
         timeRemaining = INITIAL_TIME;
         quickTransfers = true;
-        openingPattern = true;
-        previousPattern = null;
-        nextPatternDistance = 1;
         distanceMeters = 0.0;
         finaleActive = false;
         gameOver = false;
