@@ -1,0 +1,50 @@
+@startuml
+title Last Métro — Input and Frame Flow
+autonumber
+
+actor Player
+participant MainApp
+participant FixedStepAccumulator as Clock
+participant GameWorld as World
+participant Commuter
+participant RoutePatternSpawner as Spawner
+participant HazardFactory as Factory
+participant GameRenderer as Renderer
+participant GameAudio as Audio
+
+Player -> MainApp: press jump
+MainApp -> World: getPlayer()
+World --> MainApp: Commuter
+MainApp -> Commuter: onJumpPressed()
+
+loop each JavaFX animation frame
+    MainApp -> Clock: advance(frameDelta)
+    Clock --> MainApp: number of fixed steps
+
+    loop each fixed simulation step while playing
+        MainApp -> World: update(step)
+        World -> Commuter: update(step)
+
+        opt a route pattern is due
+            World -> Spawner: spawn(request)
+            Spawner -> Factory: choosePattern(stage, opening, previous)
+            Factory --> Spawner: Pattern
+            Spawner --> World: PatternBatch
+            World -> World: add hazards and pickups
+        end
+
+        alt a gameplay message is raised
+            World -> MainApp: onSarcasticEvent(message)
+        else the run ends
+            World -> MainApp: onFinaleTriggered(reason)
+        end
+
+        MainApp -> Renderer: update(world, step)
+        Renderer --> MainApp: feedback events
+        MainApp -> Audio: event(feedback)
+    end
+
+    MainApp -> Renderer: render(current screen, world)
+    Renderer --> Player: draw current frame
+end
+@enduml

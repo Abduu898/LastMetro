@@ -109,3 +109,9 @@ python scripts/generate-audio.py
 ~~~
 
 The Windows voice-generation script and pixel-art route preparation script are documented alongside their source files in scripts/ and docs/. Raw source artwork is kept under raw_assets/.
+
+## Project documentation
+
+- [Game design document](docs/GDD.md) — game modes, controls, and gameplay rules.
+- [Class diagram](docs/uml.puml) — the main classes and how responsibilities are separated.
+- [Runtime sequence diagram](docs/sequence.puml) — how input, simulation, rendering, and audio work together.

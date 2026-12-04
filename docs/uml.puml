@@ -1,81 +1,110 @@
 @startuml
+title Last Métro — Class Overview
 skinparam classAttributeIconSize 0
+hide empty members
+
+package "com.lastmetro" {
+    class MainApp
+    enum GameScreen
+    MainApp ..> GameScreen : selects screen
+}
 
 package "com.lastmetro.model" {
-    abstract class Entity {
-        # x: double
-        # y: double
-        # width: double
-        # height: double
-        + update(deltaTime: double): void
-        + intersects(other: Entity): boolean
-    }
-
-    class Commuter {
-        - velocityY: double
-        - currentState: PlayerState
-        - debuffTimer: double
-        - invincibleTimer: double
-        + jump(): void
-        + slide(active: boolean): void
-        + setState(state: PlayerState): void
-        + applyDebuff(duration: double): void
-    }
-
-    abstract class Hazard {
-        # strategy: MovementStrategy
-        + update(deltaTime: double): void
-        + abstract onCollide(player: Commuter): String
-    }
-
-    class DogPoop
+    abstract class Entity
+    class Commuter
+    class GameWorld
+    abstract class Hazard
+    class StreetObstacle
     class EScooter
+    class DogPoop
     class Pigeon
+    class OverheadSign
+    class Coin
+    class Ticket
+    class HeartPickup
+    class RoutePatternSpawner <<package-private>>
+    class PatternBatch <<record>>
 
     Entity <|-- Commuter
     Entity <|-- Hazard
-    Hazard <|-- DogPoop
+    Entity <|-- Coin
+    Entity <|-- Ticket
+    Entity <|-- HeartPickup
+    Hazard <|-- StreetObstacle
     Hazard <|-- EScooter
+    Hazard <|-- DogPoop
     Hazard <|-- Pigeon
+    Hazard <|-- OverheadSign
+
+    GameWorld *-- Commuter
+    GameWorld *-- "0..*" Hazard
+    GameWorld *-- "0..*" Coin
+    GameWorld *-- "0..*" Ticket
+    GameWorld *-- "0..*" HeartPickup
+    GameWorld *-- RoutePatternSpawner
+    RoutePatternSpawner ..> PatternBatch : builds
+    PatternBatch o-- "0..*" Hazard
+    PatternBatch o-- "0..*" Coin
+    PatternBatch o-- "0..*" Ticket
+    PatternBatch o-- "0..*" HeartPickup
 }
 
-package "com.lastmetro.patterns" {
-    interface PlayerState {
-        + handleJump(player: Commuter): void
-        + handleSlide(player: Commuter, active: boolean): void
-        + update(player: Commuter, deltaTime: double): void
-    }
-
+package "com.lastmetro.patterns.state" {
+    interface PlayerState
     class RunningState
     class JumpingState
     class SlidingState
-
     PlayerState <|.. RunningState
     PlayerState <|.. JumpingState
     PlayerState <|.. SlidingState
-    Commuter o-- PlayerState
+}
 
-    interface MovementStrategy {
-        + move(hazard: Hazard, deltaTime: double): void
-    }
+package "com.lastmetro.patterns.factory" {
+    class HazardFactory
+    enum Pattern
+    HazardFactory ..> Pattern : chooses
+}
 
+package "com.lastmetro.patterns.observer" {
+    interface GameObserver
+}
+
+package "com.lastmetro.strategy" {
+    interface MovementStrategy
     class StaticGroundStrategy
     class FastChargeStrategy
     class AerialSwoopStrategy
-
     MovementStrategy <|.. StaticGroundStrategy
     MovementStrategy <|.. FastChargeStrategy
     MovementStrategy <|.. AerialSwoopStrategy
-    Hazard o-- MovementStrategy
-
-    class HazardFactory {
-        + createRandomHazard(spawnX: double, groundY: double): Hazard
-    }
-    HazardFactory ..> Hazard : creates
-
-    interface GameObserver {
-        + onSarcasticEvent(message: String): void
-        + onGameOver(reason: String): void
-    }
 }
+
+package "com.lastmetro.view" {
+    class GameRenderer
+}
+
+package "com.lastmetro.audio" {
+    class GameAudio
+}
+
+package "com.lastmetro.persistence" {
+    class HighScoreStore
+    class GameSettingsStore
+}
+
+Commuter o-- PlayerState : current state
+Hazard o-- MovementStrategy : movement behavior
+RoutePatternSpawner --> HazardFactory : selects pattern
+RoutePatternSpawner ..> Hazard : creates
+RoutePatternSpawner ..> Coin : creates
+RoutePatternSpawner ..> Ticket : creates
+RoutePatternSpawner ..> HeartPickup : creates
+GameWorld o-- "0..*" GameObserver : notifies
+
+MainApp ..|> GameObserver
+MainApp --> GameWorld : creates and updates
+MainApp --> GameRenderer : updates and draws
+MainApp --> GameAudio : plays feedback
+MainApp --> HighScoreStore : saves record
+MainApp --> GameSettingsStore : loads and saves settings
 @enduml
