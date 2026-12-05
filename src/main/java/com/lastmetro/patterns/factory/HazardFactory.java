@@ -18,6 +18,13 @@ public class HazardFactory {
 
     public enum Pattern { TOKENS, BARRIER, CRATE, SCOOTER, SKID, TRANSFER, PIGEON, PLATFORM, RECOVERY, EMPTY }
 
+    /**
+     * Chooses a stage-appropriate route pattern while avoiding an immediate repeat.
+     * @param stage route section index
+     * @param opening whether this is the section's opening pattern
+     * @param previous pattern used last
+     * @return the next pattern to spawn
+     */
     public Pattern choosePattern(int stage, boolean opening, Pattern previous) {
         if (opening) return switch (stage) {
             case 0 -> Pattern.TOKENS;

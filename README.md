@@ -61,7 +61,7 @@ To run tests, enforce gameplay coverage, and generate the API documentation:
 mvn verify
 ~~~
 
-The game opens at a 1280 × 720 logical resolution and scales with the window. Generated Java API documentation is written to target/site/apidocs/.
+The game opens at a 1280 × 720 logical resolution and scales with the window. Generated Java API documentation is written to target/reports/apidocs/.
 
 ## Build a Windows application
 

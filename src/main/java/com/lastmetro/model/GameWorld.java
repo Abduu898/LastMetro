@@ -94,6 +94,10 @@ public class GameWorld {
         observers.add(observer);
     }
 
+    /**
+     * Advances the simulation by the supplied elapsed time, splitting it into bounded steps.
+     * @param deltaTime elapsed simulation time in seconds
+     */
     public void update(double deltaTime) {
         if (!Double.isFinite(deltaTime) || deltaTime < 0.0) {
             throw new IllegalArgumentException("deltaTime must be finite and non-negative");
