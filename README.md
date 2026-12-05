@@ -2,7 +2,6 @@
 
 <img src="src/main/resources/assets/scenes/paris-street-background.png" alt="Pixel art Paris street and métro entrance at dusk" width="100%" />
 
-*Paris scene artwork from the game (not a gameplay screenshot).*
 
 # LAST MÉTRO
 
