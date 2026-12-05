@@ -2,6 +2,7 @@ package com.lastmetro.patterns.state;
 
 import com.lastmetro.model.Commuter;
 
+/** Player state for an airborne jump, including landing and jump-buffer handling. */
 public class JumpingState implements PlayerState {
     @Override
     public void handleJumpPress(Commuter player) {

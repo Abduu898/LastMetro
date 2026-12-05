@@ -2,6 +2,7 @@ package com.lastmetro.model;
 
 import com.lastmetro.strategy.MovementStrategy;
 
+/** Base type for objects with position and collision bounds in the game world. */
 public abstract class Hazard extends Entity {
     protected final MovementStrategy strategy;
     protected boolean triggered = false;

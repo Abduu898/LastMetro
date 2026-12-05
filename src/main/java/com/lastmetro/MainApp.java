@@ -28,6 +28,7 @@ import javafx.stage.Stage;
 
 import java.nio.file.Path;
 
+/** Starts the JavaFX game and coordinates input, simulation, rendering, and audio. */
 public class MainApp extends Application implements GameObserver {
     public static final int WIDTH = 1280;
     public static final int HEIGHT = 720;

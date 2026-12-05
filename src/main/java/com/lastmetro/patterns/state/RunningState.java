@@ -2,6 +2,7 @@ package com.lastmetro.patterns.state;
 
 import com.lastmetro.model.Commuter;
 
+/** Player state for standing on the ground and accepting jump or slide input. */
 public class RunningState implements PlayerState {
     @Override
     public void handleJumpPress(Commuter player) {

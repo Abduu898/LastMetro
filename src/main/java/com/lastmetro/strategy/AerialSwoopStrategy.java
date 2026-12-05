@@ -2,6 +2,7 @@ package com.lastmetro.strategy;
 
 import com.lastmetro.model.Hazard;
 
+/** Moves an airborne hazard horizontally while animating a vertical swoop. */
 public class AerialSwoopStrategy implements MovementStrategy {
     private double elapsed = 0;
     private final double baseY;

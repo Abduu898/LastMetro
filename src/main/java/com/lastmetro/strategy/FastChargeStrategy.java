@@ -2,6 +2,7 @@ package com.lastmetro.strategy;
 
 import com.lastmetro.model.Hazard;
 
+/** Gives an e-scooter a small speed increase while keeping its route timing readable. */
 public class FastChargeStrategy implements MovementStrategy {
     // A small speed edge keeps the scooter distinct without overtaking a
     // previous obstacle and creating an unavoidable cluster.

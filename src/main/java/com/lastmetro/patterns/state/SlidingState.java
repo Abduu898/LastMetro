@@ -2,6 +2,7 @@ package com.lastmetro.patterns.state;
 
 import com.lastmetro.model.Commuter;
 
+/** Player state for a low slide, with jump input able to cancel the slide. */
 public class SlidingState implements PlayerState {
     @Override
     public void handleJumpPress(Commuter player) {
