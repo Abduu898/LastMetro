@@ -22,7 +22,7 @@ jobs:
           cache: maven
 
       - name: Run Unit Tests & Generate JaCoCo Report
-        run: xvfb-run -a mvn -B test jacoco:report
+        run: xvfb-run -a mvn -B verify
 
   windows-app:
     runs-on: windows-latest

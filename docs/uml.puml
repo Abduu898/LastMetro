@@ -5,8 +5,8 @@ hide empty members
 
 package "com.lastmetro" {
     class MainApp
-    enum GameScreen
-    MainApp ..> GameScreen : selects screen
+    class "javafx.application.Application" as JavaFxApplication <<external>>
+    MainApp --|> JavaFxApplication
 }
 
 package "com.lastmetro.model" {
@@ -23,7 +23,7 @@ package "com.lastmetro.model" {
     class Ticket
     class HeartPickup
     class RoutePatternSpawner <<package-private>>
-    class PatternBatch <<record>>
+    class "RoutePatternSpawner.PatternBatch" as PatternBatch <<record>>
 
     Entity <|-- Commuter
     Entity <|-- Hazard
@@ -80,6 +80,7 @@ package "com.lastmetro.strategy" {
 }
 
 package "com.lastmetro.view" {
+    enum GameScreen
     class GameRenderer
 }
 
@@ -102,6 +103,7 @@ RoutePatternSpawner ..> HeartPickup : creates
 GameWorld o-- "0..*" GameObserver : notifies
 
 MainApp ..|> GameObserver
+MainApp ..> GameScreen : selects screen
 MainApp --> GameWorld : creates and updates
 MainApp --> GameRenderer : updates and draws
 MainApp --> GameAudio : plays feedback

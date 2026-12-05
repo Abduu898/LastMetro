@@ -55,13 +55,13 @@ Clone the repository, open a terminal in the project directory, and start the ga
 mvn javafx:run
 ~~~
 
-To run the automated test suite:
+To run tests, enforce gameplay coverage, and generate the API documentation:
 
 ~~~bash
-mvn test
+mvn verify
 ~~~
 
-The game opens at a 1280 × 720 logical resolution and scales with the window.
+The game opens at a 1280 × 720 logical resolution and scales with the window. Generated Java API documentation is written to target/site/apidocs/.
 
 ## Build a Windows application
 
